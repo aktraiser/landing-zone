@@ -37,17 +37,17 @@ production.
 
 | Élément | Décision de départ | Pourquoi |
 |---|---|---|
-| Scope | Futur resource group `rg-alz-platform-dev-frc` | Isoler le coût de la Landing Zone des autres projets |
+| Scope | Souscription, filtrée par les tags `project`, `environment` et `cost-center` | Inclure les futurs coûts AKS, WAF et réseau sans inclure les autres projets |
 | Budget mensuel | `150 EUR` | Limite prudente pour une plateforme de dev/pilote ; révisable avant AKS et WAF |
 | Alertes de coût réel | 50 %, 75 %, 90 % et 100 % | Détecter tôt une dérive |
 | Alertes de prévision | 75 %, 90 % et 100 % | Anticiper un dépassement avant la fin du mois |
 | Réaction à 90 % | Revue obligatoire avant tout nouvel apply non essentiel | Éviter une croissance non maîtrisée |
 | Réaction à 100 % | Aucun nouvel apply sans décision explicite du responsable | Les budgets Azure alertent ; ils ne coupent pas les ressources |
 
-Le montant est exprimé en EUR car c’est l’unité de travail retenue pour le
-projet. La devise de facturation Azure sera vérifiée avant la création du budget
-Terraform. Le budget sera augmenté de manière explicite lorsqu’AKS, Front Door
-ou un pare-feu rendront ce plafond insuffisant.
+Le montant est exprimé dans la devise de facturation de la souscription : Azure
+ne permet pas de choisir la devise d’un budget. Le budget sera augmenté de
+manière explicite lorsqu’AKS, Front Door ou un pare-feu rendront ce plafond
+insuffisant.
 
 ## Identités et accès
 

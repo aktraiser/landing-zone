@@ -1,0 +1,4 @@
+subscription_id      = "2eedbc9c-890c-4a03-a831-c8f12810373a"
+cost_center          = "soft-it-rnd"
+budget_start_date    = "YYYY-MM-01T00:00:00Z"
+budget_alert_emails  = ["platform-owner@example.com"]

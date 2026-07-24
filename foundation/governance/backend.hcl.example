@@ -1,0 +1,8 @@
+resource_group_name  = "rg-alz-tfstate-dev-frc"
+storage_account_name = "replacewiththetfstatestorageaccount"
+container_name       = "tfstate"
+key                  = "governance/terraform.tfstate"
+
+# Local bootstrap uses the Azure CLI. Azure DevOps will later switch to OIDC.
+use_cli          = true
+use_azuread_auth = true
