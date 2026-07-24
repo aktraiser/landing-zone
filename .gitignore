@@ -1,0 +1,13 @@
+# Terraform local working data and state must never be committed.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform.tfvars
+backend.hcl
+*.backend.hcl
+
+# Keep dependency locks and safe examples versioned.
+!.terraform.lock.hcl
+!*.tfvars.example
+!*.backend.hcl.example
