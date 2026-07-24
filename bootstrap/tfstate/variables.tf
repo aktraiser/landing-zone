@@ -53,13 +53,13 @@ variable "storage_account_name" {
   }
 }
 
-variable "allowed_ip_ranges" {
-  description = "Public IPv4 CIDR ranges allowed during the one-time local bootstrap."
+variable "allowed_ip_addresses" {
+  description = "Public IPv4 addresses allowed during the one-time local bootstrap."
   type        = set(string)
 
   validation {
-    condition     = length(var.allowed_ip_ranges) > 0
-    error_message = "At least one approved bootstrap IPv4 CIDR range is required."
+    condition     = length(var.allowed_ip_addresses) > 0
+    error_message = "At least one approved bootstrap IPv4 address is required."
   }
 }
 

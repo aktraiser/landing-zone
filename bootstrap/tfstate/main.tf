@@ -35,7 +35,7 @@ resource "azurerm_storage_account" "tfstate" {
   network_rules {
     default_action = "Deny"
     bypass         = ["None"]
-    ip_rules       = var.allowed_ip_ranges
+    ip_rules       = var.allowed_ip_addresses
   }
 
   blob_properties {

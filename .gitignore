@@ -3,7 +3,9 @@
 *.tfstate
 *.tfstate.*
 *.tfplan
+tfplan
 terraform.tfvars
+backend.tf
 backend.hcl
 *.backend.hcl
 

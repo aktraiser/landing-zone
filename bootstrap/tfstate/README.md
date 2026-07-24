@@ -1,7 +1,7 @@
 # Bootstrap du backend Terraform
 
 Ce module crée le coffre-fort du state Terraform. Il est le seul module autorisé
-à démarrer temporairement sans backend distant.
+à démarrer temporairement avec le backend local implicite de Terraform.
 
 ## Ce que Terraform crée
 
@@ -28,15 +28,15 @@ Git et doit être supprimé uniquement après vérification de la migration.
 1. Vérifier le tenant et la souscription avec `az account show`.
 2. Copier `terraform.tfvars.example` vers `terraform.tfvars`.
 3. Renseigner un centre de coût approuvé, un nom de Storage Account disponible
-   globalement et l’IPv4 publique de la machine de bootstrap au format CIDR.
+   globalement et l’IPv4 publique de la machine de bootstrap, sans suffixe
+   CIDR `/32`.
 4. Vérifier que l’identité possède le droit de créer les ressources et
    d’attribuer le rôle Blob à elle-même.
 
 ## Exécution contrôlée
 
 ```bash
-# Le backend Azure n’existe pas encore : Terraform doit explicitement l’ignorer.
-terraform init -backend=false
+terraform init
 terraform fmt -check
 terraform validate
 terraform plan -out=tfplan
@@ -51,15 +51,17 @@ du conteneur échoue après l’attribution du rôle, attendre puis relancer le 
 
 ## Migration du state
 
-Après un apply réussi, créer `backend.hcl` à partir de
-`backend.hcl.example`, puis exécuter :
+Après un apply réussi, créer `backend.tf` à partir de `backend.tf.example` et
+`backend.hcl` à partir de `backend.hcl.example`, puis exécuter :
 
 ```bash
+cp backend.tf.example backend.tf
+cp backend.hcl.example backend.hcl
 terraform init -migrate-state -backend-config=backend.hcl
 terraform state list
 ```
 
 Le second ordre vérifie que Terraform lit bien le state distant. Ce n’est
 qu’après cette vérification que le fichier `terraform.tfstate` local peut être
-retiré. Ne jamais commiter `terraform.tfvars`, `backend.hcl`, un plan ou un
-state : ils sont ignorés par la racine du dépôt.
+retiré. Ne jamais commiter `terraform.tfvars`, `backend.tf`, `backend.hcl`, un
+plan ou un state : ils sont ignorés par la racine du dépôt.
