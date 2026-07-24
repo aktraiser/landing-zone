@@ -1,4 +1,4 @@
 subscription_id       = "2eedbc9c-890c-4a03-a831-c8f12810373a"
-cost_center           = "replace-with-approved-value"
+cost_center           = "soft-it-rnd"
 storage_account_name  = "replacewithgloballyuniquename"
 allowed_ip_ranges     = ["203.0.113.10/32"]

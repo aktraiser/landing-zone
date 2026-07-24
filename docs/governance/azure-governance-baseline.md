@@ -25,12 +25,13 @@ le premier `terraform apply` : identité, traçabilité, coûts et audit.
 | `environment` | `dev` | Séparer les environnements |
 | `project` | `landing-zone` | Identifier le produit |
 | `owner` | `soft-it-platform` | Responsabilité opérationnelle |
-| `cost-center` | `to-be-confirmed` | Imputation et budget |
+| `cost-center` | `soft-it-rnd` | Imputation et budget du développement |
 | `data-classification` | `internal` | Politique de données |
 | `managed-by` | `terraform` | Détecter les ressources hors IaC |
 
-`cost-center` est volontairement à confirmer. Aucun déploiement de production ne
-sera autorisé tant que cette valeur et le budget n’auront pas été décidés.
+Le centre de coût de développement retenu est `soft-it-rnd`. Il pourra être
+remplacé par un code financier dédié avant l’ouverture d’un environnement de
+production.
 
 ## Baseline de coût — développement
 
