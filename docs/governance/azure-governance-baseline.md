@@ -1,6 +1,6 @@
 # Baseline de gouvernance Azure
 
-> Statut : proposition de travail pour la [US-001](https://github.com/aktraiser/landing-zone/issues/1).
+> Statut : baseline de développement proposée pour la [US-001](https://github.com/aktraiser/landing-zone/issues/1).
 > Aucun élément de ce document ne déclenche la création d’une ressource Azure.
 
 ## Objectif
@@ -32,6 +32,22 @@ le premier `terraform apply` : identité, traçabilité, coûts et audit.
 `cost-center` est volontairement à confirmer. Aucun déploiement de production ne
 sera autorisé tant que cette valeur et le budget n’auront pas été décidés.
 
+## Baseline de coût — développement
+
+| Élément | Décision de départ | Pourquoi |
+|---|---|---|
+| Scope | Futur resource group `rg-alz-platform-dev-frc` | Isoler le coût de la Landing Zone des autres projets |
+| Budget mensuel | `150 EUR` | Limite prudente pour une plateforme de dev/pilote ; révisable avant AKS et WAF |
+| Alertes de coût réel | 50 %, 75 %, 90 % et 100 % | Détecter tôt une dérive |
+| Alertes de prévision | 75 %, 90 % et 100 % | Anticiper un dépassement avant la fin du mois |
+| Réaction à 90 % | Revue obligatoire avant tout nouvel apply non essentiel | Éviter une croissance non maîtrisée |
+| Réaction à 100 % | Aucun nouvel apply sans décision explicite du responsable | Les budgets Azure alertent ; ils ne coupent pas les ressources |
+
+Le montant est exprimé en EUR car c’est l’unité de travail retenue pour le
+projet. La devise de facturation Azure sera vérifiée avant la création du budget
+Terraform. Le budget sera augmenté de manière explicite lorsqu’AKS, Front Door
+ou un pare-feu rendront ce plafond insuffisant.
+
 ## Identités et accès
 
 - GitHub est la source de vérité des fichiers et des Pull Requests.
@@ -45,6 +61,8 @@ sera autorisé tant que cette valeur et le budget n’auront pas été décidés
 
 ## Audit et observabilité Azure
 
+La destination proposée est un Log Analytics Workspace dédié nommé
+`law-alz-ops-dev-frc`, créé dans le même périmètre régional que la Landing Zone.
 Avant de déployer AKS, nous définirons et appliquerons par Terraform :
 
 1. une destination centrale Log Analytics pour les diagnostics ;
@@ -53,14 +71,35 @@ Avant de déployer AKS, nous définirons et appliquerons par Terraform :
 4. une stratégie de conservation adaptée à l’environnement ;
 5. les alertes de coût et les preuves de leur déclenchement.
 
-Les valeurs de rétention et de budget sont des décisions de la US-001 ; elles ne
-doivent pas être inventées dans les fichiers Terraform.
+### Rétention de départ
+
+| Donnée | Rétention interactive | Archivage long terme | Règle |
+|---|---:|---|---|
+| Logs opérationnels plateforme | 30 jours | Non au MVP | Investigation et maîtrise du coût |
+| `AzureActivity` | 90 jours | Non au MVP | Audit des opérations de contrôle Azure |
+| Logs de sécurité ou données sensibles | À définir par contrat | À définir par contrat | Ne jamais conserver du contenu métier par défaut |
+
+### Matrice de diagnostic initiale
+
+| Source | Destination | Preuve recherchée |
+|---|---|---|
+| Activity Log de la souscription | `AzureActivity` dans Log Analytics | Qui a créé, modifié ou supprimé une ressource Azure |
+| Terraform / Azure DevOps | Logs du pipeline et identifiant de révision | Quelle révision a demandé un changement |
+| Key Vault | Diagnostics vers Log Analytics | Accès et échecs d’accès aux secrets |
+| AKS, ACR, Front Door/WAF et PaaS | Diagnostics ciblés vers Log Analytics | Événements de sécurité, disponibilité et opérations |
+
+Les catégories de diagnostic seront choisies par ressource. Nous n’activerons
+pas aveuglément `allLogs` : certains journaux coûtent cher ou peuvent contenir
+des données inutiles. Aucune rétention ne sera configurée dans un ancien
+paramètre de diagnostic vers Storage ; elle sera gérée au niveau des tables
+Log Analytics ou par une politique de cycle de vie Storage si un archivage est
+un jour requis.
 
 ## Sortie attendue de la US-001
 
 - Tags codés dans les variables et modules Terraform.
 - Modèle de budget et seuils validés.
-- Destination d’audit et rétention validées.
+- Destination d’audit, matrice de diagnostics et rétention validées.
 - Matrice des identités de bootstrap documentée.
 - Preuve que les diagnostics et les Activity Logs atteindront la destination
   retenue.
