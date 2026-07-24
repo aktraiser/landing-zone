@@ -29,6 +29,7 @@ resource "azurerm_storage_account" "tfstate" {
   allow_nested_items_to_be_public   = false
   shared_access_key_enabled         = false
   default_to_oauth_authentication   = true
+  local_user_enabled                = false
   public_network_access_enabled     = true
   infrastructure_encryption_enabled = false
 
