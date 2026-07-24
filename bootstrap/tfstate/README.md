@@ -13,8 +13,9 @@ rg-alz-tfstate-dev-frc
 ```
 
 Le Storage Account utilise TLS 1.2, refuse les blobs publics et les Storage
-Account keys. Les accès aux données Blob reposent sur Microsoft Entra ID et le
-rôle `Storage Blob Data Contributor` attribué à l’identité de bootstrap.
+Account keys, et désactive les utilisateurs locaux. Les accès aux données Blob
+reposent sur Microsoft Entra ID et le rôle `Storage Blob Data Contributor`
+attribué à l’identité de bootstrap.
 
 ## Pourquoi le bootstrap utilise un state local
 
