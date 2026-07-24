@@ -14,7 +14,7 @@ auditable qui les accueillera plus tard.
 ## Ordre de construction
 
 1. Gouvernance, audit et identité de déploiement.
-2. État Terraform distant et réseau sécurisé.
+2. État Terraform distant et réseau sécurisé, après validation du [contrat réseau](docs/network/network-architecture-decision.md).
 3. ACR, Key Vault, identités managées et AKS.
 4. Argo CD, Front Door et WAF.
 5. Agentgateway, registry interne et runtime.
