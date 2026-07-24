@@ -29,5 +29,5 @@ Le travail est suivi dans les GitHub Issues. La première fondation est
 - Aucun secret, jeton, certificat ou état Terraform dans Git.
 - Toute modification d’infrastructure passe par Terraform et une Pull Request.
 - Les ressources cloud sont taguées et envoient leurs diagnostics vers le
-  dispositif d’audit défini.
+  dispositif d’audit défini dans `foundation/governance`.
 - Aucun `terraform apply` n’est lancé depuis une branche non protégée.
