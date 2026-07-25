@@ -9,18 +9,19 @@ La plateforme centrale SOFT IT utilisera un VNet dédié de développement,
 `vnet-alz-platform-dev-frc`, avec l’espace d’adressage `10.64.0.0/16`.
 
 AKS sera un cluster privé. Son trafic sortant sera forcé par une route définie
-par l’utilisateur (UDR) vers **Azure Firewall Standard**. Le trafic entrant
-public ne passera pas par le VNet : Azure Front Door Premium et son WAF seront
-le point d’entrée global, puis atteindront une origine privée dans le VNet.
+par l’utilisateur (UDR) vers Azure Firewall : **Basic en développement**,
+**Standard en production**. Le trafic entrant public ne passera pas par le VNet
+: Azure Front Door Premium et son WAF seront ajoutés uniquement quand un front
+Web/widget/API public sera activé ; ils atteindront alors une origine privée.
 
 ```mermaid
 flowchart LR
     Internet[Utilisateurs Web / Teams / Slack]
-    AFD[Azure Front Door Premium + WAF]
+    AFD[Azure Front Door Premium + WAF - US-009]
     PLS[Private Link Service]
     GW[Agentgateway interne sur AKS]
     AKS[AKS privé]
-    FW[Azure Firewall Standard]
+    FW[Azure Firewall Basic dev / Standard prod]
     InternetServices[Azure APIs et Internet autorisés]
     PE[Private Endpoints : ACR, Key Vault, données]
     DNS[Azure Private DNS]
@@ -51,8 +52,8 @@ hybride ne sera créée.
 
 | Sous-réseau | CIDR | Rôle | Décision |
 |---|---:|---|---|
-| `AzureFirewallSubnet` | `10.64.0.0/26` | Azure Firewall Standard | Créé en US-005 ; ce nom et ce `/26` sont imposés par Azure |
-| `AzureFirewallManagementSubnet` | `10.64.0.64/26` | Gestion du Firewall en mode forced tunneling | Réservé, non créé au MVP |
+| `AzureFirewallSubnet` | `10.64.0.0/26` | Azure Firewall | Créé en US-005 ; ce nom et ce `/26` sont imposés par Azure |
+| `AzureFirewallManagementSubnet` | `10.64.0.64/26` | Management NIC / forced tunneling futur | Créé en US-005 ; Azure Firewall Basic y utilise sa Management NIC par conception |
 | `snet-aks-system` | `10.64.2.0/23` | Nœuds système AKS | Créé en US-005 |
 | `snet-aks-user` | `10.64.4.0/22` | Nœuds et workloads applicatifs AKS | Créé en US-005 |
 | `snet-private-endpoints` | `10.64.8.0/24` | Endpoints privés PaaS | Créé en US-005 |
@@ -66,22 +67,80 @@ l’US-007 : les pods n’épuisent alors pas les IP du VNet. Les deux subnets A
 restent distincts afin de séparer les composants critiques des workloads IA et
 de permettre des politiques et routes évolutives.
 
-## Sortie Internet : Azure Firewall Standard
+## Sortie Internet : Azure Firewall par environnement
 
 | Choix | Décision | Justification |
 |---|---|---|
-| SKU | Azure Firewall **Standard** | Filtrage L3–L7, règles FQDN, proxy DNS, intelligence de menace et catégories web |
+| SKU développement | Azure Firewall **Basic** | Contrôle egress centralisé à un coût compatible avec un environnement d’apprentissage |
+| SKU production | Azure Firewall **Standard** | Règles FQDN réseau tous protocoles, proxy DNS, DNS personnalisé, catégories web et threat intelligence en deny |
 | Egress AKS | `userDefinedRouting` + route `0.0.0.0/0` vers l’IP privée du Firewall | Une seule sortie contrôlée ; AKS ne crée pas d’IP publique sortante |
 | Règles initiales | deny-by-default, puis allow-list AKS, Azure Container Registry, Key Vault, Azure Monitor, Entra ID, dépôts et LLM autorisés | Réduire l’exfiltration et rendre chaque ouverture justifiable |
 | IP publiques du Firewall | une en développement ; capacité revue avant production | Le nombre dépendra du volume de connexions et du risque de SNAT exhaustion |
 | TLS inspection | non au MVP | Elle exigerait une PKI, la distribution d’un certificat de confiance et une analyse juridique ; Premium sera une décision distincte |
 | NAT Gateway | non | Azure Firewall assure le SNAT de sortie ; ajouter un NAT Gateway créerait un chemin concurrent |
 
-Azure Firewall est facturé avec une part fixe horaire et une part variable selon
-les données traitées. Le budget actuel de 150 est une baseline d’audit : il ne
-constitue pas une autorisation financière de déployer le Firewall. Avant l’US-005,
-le budget devra être révisé dans le calculateur Azure avec l’offre SOFT IT et la
-région France Central.
+### Contrôles disponibles par SKU
+
+| Contrôle | Basic dev | Standard prod |
+|---|---|---|
+| Filtrage applicatif FQDN (SNI) HTTPS/SQL | Oui | Oui |
+| Tags FQDN et service Azure | Oui | Oui |
+| Threat intelligence | Alerte | Alerte ou deny |
+| Filtrage FQDN réseau, tous protocoles | Non | Oui |
+| DNS proxy et DNS personnalisé | Non | Oui |
+| Web categories | Non | Oui, au niveau FQDN |
+| TLS inspection, URL complète, IDPS | Non | Non — Firewall Premium uniquement |
+
+### Coût et approbation financière
+
+Les chiffres ci-dessous sont une photographie de l’API Azure Retail Prices,
+région France Central, USD, le 25 juillet 2026. Ce ne sont ni un devis ni une
+limite de dépense : l’offre SOFT IT et le calculateur Azure feront foi avant un
+apply.
+
+| Scénario | Fixe mensuel estimé | Variables à ajouter |
+|---|---:|---|
+| Firewall Basic seul | ~288 $ (`0,395 $/h × 730 h`) | `0,065 $/GB` traité |
+| Firewall Standard seul | ~912 $ (`1,25 $/h × 730 h`) | `0,016 $/GB` traité et éventuel prescaling |
+| Firewall Basic + Front Door Premium | ~618 $ | Requêtes et bande passante Front Door |
+| Firewall Standard + Front Door Premium | ~1 242 $ | Données Firewall, requêtes/bande passante et éventuel prescaling |
+
+Le budget actuel de 150 € est une baseline d’audit, pas une autorisation de
+déployer le Firewall. L’US-005 ne sera appliquée qu’après hausse explicite du
+budget à **450 € / mois** pour le Firewall Basic de développement. Avant AKS,
+PaaS et Front Door Premium, une nouvelle estimation et une seconde hausse de
+budget sont obligatoires.
+
+Le prescaling Standard/Premium ajoute un coût par Capacity Unit Hour lorsqu’il
+est configuré ; il ne sera pas activé au MVP. Le coût fixe et les frais de
+traitement restent donc les hypothèses initiales à surveiller.
+
+### Décision d’immuabilité et d’exploitation
+
+- La table de routes et la route `0.0.0.0/0` vers le Firewall seront créées dans
+  l’US-005, avant AKS. AKS sera créé ultérieurement avec
+  `outbound_type = userDefinedRouting`.
+- Le subnet `AzureFirewallManagementSubnet` sera créé dès l’US-005. Azure
+  Firewall Basic y utilise une Management NIC par conception. Si un Firewall
+  Standard/Premium existant doit plus tard l’activer, un arrêt/redémarrage et une
+  fenêtre de maintenance seront nécessaires : ce n’est pas une simple
+  modification sans impact.
+- Le forced tunneling n’est pas retenu au MVP. Il sera réévalué uniquement avec
+  un besoin hybride ou contractuel explicite.
+
+## Ingress public futur : Front Door Premium uniquement
+
+Front Door Standard ne supporte pas Private Link vers une origine. Lorsqu’un
+front public sera activé, l’US-009 déploiera obligatoirement la chaîne suivante :
+
+```text
+Internet → Azure Front Door Premium + WAF → Private Link Service
+         → Azure Load Balancer Standard interne → Service Agentgateway AKS
+```
+
+L’origine restera non publique. La demande de connexion Private Endpoint créée
+par Front Door devra être approuvée ; Front Door Premium ne partagera pas un
+origin group entre une origine publique et une origine Private Link.
 
 ## DNS privé
 
@@ -120,15 +179,15 @@ porté par le Firewall et l’UDR, non par une liste d’IP dans un NSG.
 
 ## Conséquences pour l’US-005
 
-L’US-005 pourra créer seulement : le Resource Group réseau, le VNet, les trois
-subnets actifs (`AzureFirewallSubnet`, AKS, Private Endpoints), des NSG
-minimaux, les tables de routes et les liens DNS requis. Elle ne créera pas AKS,
-Front Door, WAF, ACR ou Key Vault.
+L’US-005 pourra créer seulement : le Resource Group réseau, le VNet, les deux
+subnets Firewall, les subnets AKS et Private Endpoints, des NSG minimaux, la
+table de routes et sa route `0.0.0.0/0`, le Firewall Basic et les liens DNS
+requis. Elle ne créera pas AKS, Front Door, WAF, ACR ou Key Vault.
 
-L’apply de l’US-005 exigera une approbation explicite du coût du Firewall. Si
-cette approbation n’est pas donnée, le VNet pourra être créé sans Firewall mais
-aucun cluster AKS ne devra y être déployé tant que la stratégie egress ne sera
-pas réellement appliquée.
+L’apply de l’US-005 exigera l’approbation explicite de la hausse du budget à
+450 € / mois. Si cette approbation n’est pas donnée, le VNet pourra être créé
+sans Firewall mais aucun cluster AKS ne devra y être déployé tant que la
+stratégie egress ne sera pas réellement appliquée.
 
 ## Références
 
@@ -138,3 +197,6 @@ pas réellement appliquée.
 - [AKS privé et DNS privé personnalisé](https://learn.microsoft.com/fr-fr/azure/aks/private-clusters)
 - [Comparaison des SKU Azure Firewall](https://learn.microsoft.com/en-ie/azure/firewall/choose-firewall-sku)
 - [Modèle de facturation Azure Firewall](https://azure.microsoft.com/en-us/pricing/details/azure-firewall/)
+- [Prescaling Azure Firewall](https://learn.microsoft.com/en-us/azure/firewall/prescaling)
+- [Front Door : comparaison des coûts](https://learn.microsoft.com/en-us/azure/frontdoor/understanding-pricing)
+- [Front Door Premium vers un Load Balancer interne](https://learn.microsoft.com/en-us/azure/frontdoor/standard-premium/how-to-enable-private-link-internal-load-balancer)
