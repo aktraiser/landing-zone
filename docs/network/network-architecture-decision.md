@@ -75,7 +75,7 @@ de permettre des politiques et routes évolutives.
 | SKU production | Azure Firewall **Standard** | Règles FQDN réseau tous protocoles, proxy DNS, DNS personnalisé, catégories web et threat intelligence en deny |
 | Egress AKS | `userDefinedRouting` + route `0.0.0.0/0` vers l’IP privée du Firewall | Une seule sortie contrôlée ; AKS ne crée pas d’IP publique sortante |
 | Règles initiales | deny-by-default, puis allow-list AKS, Azure Container Registry, Key Vault, Azure Monitor, Entra ID, dépôts et LLM autorisés | Réduire l’exfiltration et rendre chaque ouverture justifiable |
-| IP publiques du Firewall | une en développement ; capacité revue avant production | Le nombre dépendra du volume de connexions et du risque de SNAT exhaustion |
+| IP publiques du Firewall | Basic dev : **deux obligatoires** — une data-path et une pour la Management NIC. Standard prod : une data-path au départ, capacité revue selon le risque de SNAT exhaustion | La Management NIC obligatoire de Basic exige sa propre IP publique |
 | TLS inspection | non au MVP | Elle exigerait une PKI, la distribution d’un certificat de confiance et une analyse juridique ; Premium sera une décision distincte |
 | NAT Gateway | non | Azure Firewall assure le SNAT de sortie ; ajouter un NAT Gateway créerait un chemin concurrent |
 
@@ -181,8 +181,9 @@ porté par le Firewall et l’UDR, non par une liste d’IP dans un NSG.
 
 L’US-005 pourra créer seulement : le Resource Group réseau, le VNet, les deux
 subnets Firewall, les subnets AKS et Private Endpoints, des NSG minimaux, la
-table de routes et sa route `0.0.0.0/0`, le Firewall Basic et les liens DNS
-requis. Elle ne créera pas AKS, Front Door, WAF, ACR ou Key Vault.
+table de routes et sa route `0.0.0.0/0`, les **deux IP publiques Standard du
+Firewall Basic** (`data-path` et `management`), le Firewall Basic et les liens
+DNS requis. Elle ne créera pas AKS, Front Door, WAF, ACR ou Key Vault.
 
 L’apply de l’US-005 exigera l’approbation explicite de la hausse du budget à
 450 € / mois. Si cette approbation n’est pas donnée, le VNet pourra être créé
@@ -196,6 +197,7 @@ stratégie egress ne sera pas réellement appliquée.
 - [Filtrer l’egress AKS avec Azure Firewall](https://learn.microsoft.com/en-gb/azure/aks/limit-egress-traffic)
 - [AKS privé et DNS privé personnalisé](https://learn.microsoft.com/fr-fr/azure/aks/private-clusters)
 - [Comparaison des SKU Azure Firewall](https://learn.microsoft.com/en-ie/azure/firewall/choose-firewall-sku)
+- [Déployer Azure Firewall Basic et sa Management NIC](https://learn.microsoft.com/en-us/azure/firewall/deploy-firewall-basic-portal-policy)
 - [Modèle de facturation Azure Firewall](https://azure.microsoft.com/en-us/pricing/details/azure-firewall/)
 - [Prescaling Azure Firewall](https://learn.microsoft.com/en-us/azure/firewall/prescaling)
 - [Front Door : comparaison des coûts](https://learn.microsoft.com/en-us/azure/frontdoor/understanding-pricing)
